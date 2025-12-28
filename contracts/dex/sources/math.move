@@ -15,11 +15,31 @@ const E_RESERVES_EMPTY: u64 = 5;
 /// Calculate square root using Newton's method (Babylonian method)
 /// Used for initial LP token calculation: LP = sqrt(x * y)
 public fun sqrt(x: u64): u64 {
-    0
+    if (x == 0) {
+        return 0;
+    };
+    let mut z = x;
+    let mut y = (x + 1) / 2;
+    while (y < z) {
+        z = y;
+        y = (x / y + y) / 2;
+    };
+    z
 }
 
 /// Calculate square root for u128 (for large intermediate values)
-public fun sqrt_u128(x: u128): u128 { 0 }
+public fun sqrt_u128(x: u128): u128 { 
+    if (x == 0) {
+        return 0;
+    };
+    let mut z = x;
+    let mut y = (x + 1) / 2;
+    while (y < z) {
+        z = y;
+        y = (x / y + y) / 2;
+    };
+    z
+ }
 
 // ===== Utility Functions =====
 
@@ -45,14 +65,23 @@ public fun calculate_swap_output(
     reserve_out: u64,
     fee_bps: u64,
 ): u64 {
-    0
+    if (amount_in == 0) {
+        abort E_ZERO_AMOUNT;
+    };
+    if (reserve_in == 0 || reserve_out == 0) {
+        abort E_RESERVES_EMPTY;
+    };
+    let fee_numerator = FEE_DENOMINATOR - fee_bps;
+    let amount_in_with_fee = amount_in * fee_numerator;
+    let numerator = amount_in_with_fee * reserve_out;
+    let denominator = reserve_in * FEE_DENOMINATOR + amount_in_with_fee;
+    numerator / denominator
 }
-
 /// Calculate initial LP tokens using geometric mean
 /// LP = sqrt(amount_x * amount_y)
 public fun calculate_initial_lp(amount_x: u64, amount_y: u64): u64 {
-    0
-}
+    sqrt(amount_x * amount_y)
+}   
 
 /// Calculate LP tokens for subsequent deposits
 /// LP = min(dx/x, dy/y) * total_lp
@@ -63,7 +92,9 @@ public fun calculate_subsequent_lp(
     reserve_y: u64,
     lp_supply: u64,
 ): u64 {
-    0
+    let lp_from_x = (amount_x * lp_supply) / reserve_x;
+    let lp_from_y = (amount_y * lp_supply) / reserve_y;
+    min(lp_from_x, lp_from_y)
 }
 
 /// Calculate token amounts to return when removing liquidity
@@ -74,7 +105,9 @@ public fun calculate_remove_liquidity(
     reserve_x: u64,
     reserve_y: u64,
 ): (u64, u64) {
-    (0, 0)
+    let amount_x = (lp_amount * reserve_x) / lp_supply;
+    let amount_y = (lp_amount * reserve_y) / lp_supply;
+    (amount_x, amount_y)
 }
 
 /// Get the fee denominator constant
